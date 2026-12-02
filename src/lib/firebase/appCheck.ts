@@ -19,12 +19,17 @@ export async function initAppCheckIfConfigured(): Promise<void> {
   });
 }
 
+const APP_CHECK_TIMEOUT_MS = 2500;
+
 export async function getAppCheckToken(): Promise<string | null> {
   try {
     if (!appCheck) await initAppCheckIfConfigured();
     if (!appCheck) return null;
-    const res = await getToken(appCheck, false);
-    return res.token;
+    const res = await Promise.race([
+      getToken(appCheck, false),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), APP_CHECK_TIMEOUT_MS)),
+    ]);
+    return res?.token ?? null;
   } catch (e) {
     console.warn("AppCheck token error", e);
     return null;

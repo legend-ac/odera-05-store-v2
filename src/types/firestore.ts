@@ -10,6 +10,7 @@ export type ProductImage = {
 
 export type ProductVariant = {
   id: string;
+  model?: string;
   size?: string;
   color?: string;
   sku?: string;
@@ -53,7 +54,7 @@ export type OrderItemSnapshot = {
   productId: string;
   nameSnapshot: string;
   imageSnapshot: string;
-  variantSnapshot: { id: string; size?: string; color?: string };
+  variantSnapshot: { id: string; model?: string; size?: string; color?: string };
   unitPriceSnapshot: number;
   qty: number;
 };

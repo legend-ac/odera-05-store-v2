@@ -15,7 +15,12 @@ type TrackResponse = {
   status: string;
   customer?: { name?: string; email?: string; phone?: string };
   reservedUntilMs: number | null;
-  itemsSnapshots: { nameSnapshot: string; qty: number; unitPriceSnapshot: number }[];
+  itemsSnapshots: {
+    nameSnapshot: string;
+    qty: number;
+    unitPriceSnapshot: number;
+    variantSnapshot?: { id?: string; model?: string; size?: string; color?: string };
+  }[];
   totals: { subtotal: number; discountAmount?: number; shippingCost?: number; totalToPay: number } | null;
   couponCode?: string;
   shipping?:
@@ -319,12 +324,24 @@ function TrackPageInner() {
             ) : null}
 
             <div className="border-t border-[var(--ash-2)] pt-3 flex flex-col gap-1.5 text-sm">
-              {data.itemsSnapshots?.map((it, idx) => (
-                <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <span className="min-w-0 break-words text-[var(--paper-2)]">{it.nameSnapshot} x {it.qty}</span>
-                  <span className="whitespace-nowrap text-right font-medium text-[var(--paper)] tabular-nums">{formatPEN(it.unitPriceSnapshot * it.qty)}</span>
-                </div>
-              ))}
+              {data.itemsSnapshots?.map((it, idx) => {
+                const vText = [
+                  it.variantSnapshot?.model && `Modelo: ${it.variantSnapshot.model}`,
+                  it.variantSnapshot?.size && `Talla: ${it.variantSnapshot.size}`,
+                  it.variantSnapshot?.color && `Color: ${it.variantSnapshot.color}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <span className="min-w-0 break-words text-[var(--paper-2)]">
+                      {it.nameSnapshot} x {it.qty}
+                      {vText ? <span className="block text-xs text-[var(--ash)]">{vText}</span> : null}
+                    </span>
+                    <span className="whitespace-nowrap text-right font-medium text-[var(--paper)] tabular-nums">{formatPEN(it.unitPriceSnapshot * it.qty)}</span>
+                  </div>
+                );
+              })}
             </div>
 
             {data.totals ? (

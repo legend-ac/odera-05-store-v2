@@ -5,7 +5,7 @@ import { SHIPPING_BASE_COST, shippingThreshold } from "@/lib/shipping";
 export const dynamic = "force-dynamic";
 
 type ProductImage = { url?: unknown; isMain?: unknown; order?: unknown };
-type ProductVariant = { id?: unknown; size?: unknown; color?: unknown; stock?: unknown };
+type ProductVariant = { id?: unknown; model?: unknown; size?: unknown; color?: unknown; stock?: unknown };
 
 function validId(value: string): boolean {
   return /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,119}$/.test(value);
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
         salePrice: typeof data.salePrice === "number" ? data.salePrice : undefined,
         onSale: Boolean(data.onSale),
         images: images.map((image) => ({ url: String(image?.url ?? ""), isMain: Boolean(image?.isMain), order: Number(image?.order ?? 0) })).filter((image) => image.url),
-        variants: variants.map((variant) => ({ id: String(variant?.id ?? ""), size: variant?.size ? String(variant.size) : undefined, color: variant?.color ? String(variant.color) : undefined, stock: Number(variant?.stock ?? 0) })).filter((variant) => variant.id),
+        variants: variants.map((variant) => ({ id: String(variant?.id ?? ""), ...(variant?.model ? { model: String(variant.model) } : {}), size: variant?.size ? String(variant.size) : undefined, color: variant?.color ? String(variant.color) : undefined, stock: Number(variant?.stock ?? 0) })).filter((variant) => variant.id),
       };
     });
     return NextResponse.json({ products, shipping: { baseCost: SHIPPING_BASE_COST, freeShippingFrom: shippingThreshold(settings.data()?.homePromo?.freeShippingFrom) } }, { headers: { "Cache-Control": "private, no-store" } });

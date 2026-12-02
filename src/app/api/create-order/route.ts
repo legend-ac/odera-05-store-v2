@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { buildIdempotencyDocId } from "@/lib/idempotency";
 import { adminDb } from "@/lib/server/firebaseAdmin";
@@ -13,17 +13,13 @@ import { formatPEN } from "@/lib/money";
 import { renderOrderEmail } from "@/lib/server/emailTemplates";
 import type { ProductDoc } from "@/types/firestore";
 import { deriveStockDrivenStatus, getInventorySummary } from "@/lib/productStock";
-import { shippingCostFor, shippingThreshold } from "@/lib/shipping";
+import { shippingThreshold } from "@/lib/shipping";
+import { calculateLineSubtotal, calculateOrderTotals, effectiveUnitPrice } from "@/lib/pricing";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type ProductRefData = ProductDoc & { variants: { id: string; size?: string; color?: string; sku?: string; stock: number }[] };
-
-function pickUnitPrice(p: ProductRefData): number {
-  if (p.onSale && typeof p.salePrice === "number") return p.salePrice;
-  return p.price;
-}
+type ProductRefData = ProductDoc & { variants: { id: string; model?: string; size?: string; color?: string; sku?: string; stock: number }[] };
 
 function shippingToText(shipping: any): string {
   if (!shipping) return "-";
@@ -172,8 +168,8 @@ export async function POST(req: Request) {
         variants[vIdx] = { ...variant, stock: variant.stock - it.qty };
         updatedVariants.set(it.productId, variants);
 
-        const unitPrice = pickUnitPrice(product);
-        subtotal += unitPrice * it.qty;
+        const unitPrice = effectiveUnitPrice(product);
+        subtotal = Math.round((subtotal + calculateLineSubtotal(unitPrice, it.qty)) * 100) / 100;
 
         const mainImg =
           (Array.isArray(product.images) ? product.images : []).find((img) => img.isMain)?.url ??
@@ -184,7 +180,7 @@ export async function POST(req: Request) {
           productId: it.productId,
           nameSnapshot: product.name,
           imageSnapshot: mainImg,
-          variantSnapshot: { id: variant.id, size: variant.size, color: variant.color },
+          variantSnapshot: { id: variant.id, ...(variant.model ? { model: variant.model } : {}), size: variant.size, color: variant.color },
           unitPriceSnapshot: unitPrice,
           qty: it.qty,
         });
@@ -221,10 +217,7 @@ export async function POST(req: Request) {
 
       const normalizedCoupon = (couponCode ?? "").trim().toUpperCase();
       const isCouponValid = promoEnabled && promoCoupon.length >= 4 && normalizedCoupon === promoCoupon && promoDiscountPct > 0;
-      const discountAmount = isCouponValid ? Math.round(subtotal * (promoDiscountPct / 100) * 100) / 100 : 0;
-      const subtotalAfterDiscount = Math.max(0, subtotal - discountAmount);
-      const shippingCost = shippingCostFor(subtotal, promoFreeShippingFrom);
-      const totalToPay = subtotalAfterDiscount + shippingCost;
+      const { discountAmount, shippingCost, totalToPay } = calculateOrderTotals({ subtotal, couponValid: isCouponValid, discountPercent: promoDiscountPct, freeShippingFrom: promoFreeShippingFrom });
 
       const orderDoc = {
         publicCode,

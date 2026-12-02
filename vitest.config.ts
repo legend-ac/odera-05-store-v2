@@ -12,10 +12,13 @@ export default defineConfig({
       // rules and the public purchase APIs. Browser flows are covered by
       // Playwright instead of being counted as unit-test statements.
       include: [
+        "src/lib/adminInventory.ts",
         "src/lib/idempotency.ts",
         "src/lib/orderExport.ts",
         "src/lib/orderStatus.ts",
         "src/lib/paymentRules.ts",
+        "src/lib/pricing.ts",
+        "src/lib/productSelection.ts",
         "src/lib/productStock.ts",
         "src/lib/searchTokens.ts",
         "src/lib/trackingUrl.ts",
@@ -27,12 +30,19 @@ export default defineConfig({
         "src/lib/server/random.ts",
         "src/schemas/consumerClaim.ts",
         "src/schemas/createOrder.ts",
+        "src/schemas/product.ts",
         "src/schemas/submitPayment.ts",
         "src/schemas/settings.ts",
         "src/app/api/create-order/route.ts",
         "src/app/api/submit-payment/route.ts",
         "src/app/api/products/cart/route.ts",
         "src/app/api/consumer-claims/route.ts",
+        "src/app/api/track/route.ts",
+        "src/app/api/cron/release-expired/route.ts",
+        "src/app/api/admin/products/upsert/route.ts",
+        "src/app/api/admin/inventory/route.ts",
+        "src/app/api/admin/inventory/adjust/route.ts",
+        "src/app/api/admin/orders/update-status/route.ts",
       ],
       thresholds: {
         statements: 50,

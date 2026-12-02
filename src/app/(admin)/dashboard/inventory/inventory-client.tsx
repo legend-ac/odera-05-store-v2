@@ -7,7 +7,7 @@ import { apiPost, CSRF_COOKIE_NAME } from "@/lib/apiClient";
 import { inventoryErrorMessage, previewStockMovement, type StockDirection, type StockMovementReason } from "@/lib/adminInventory";
 
 type InventoryState = "OUT" | "LOW" | "HEALTHY";
-type Variant = { id: string; size?: string; color?: string; sku?: string; stock: number };
+type Variant = { id: string; model?: string; size?: string; color?: string; sku?: string; stock: number };
 type InventoryProduct = {
   id: string; name: string; slug: string; brand: string; productType: string; status: string;
   inventoryTotal: number; inventoryState: InventoryState; inventoryUpdatedAtMs: number | null; variants: Variant[];
@@ -29,7 +29,7 @@ function formatDate(ms: number | null): string {
 }
 
 function variantLabel(variant: Variant): string {
-  return [variant.size && `Talla ${variant.size}`, variant.color].filter(Boolean).join(" · ") || "Variante principal";
+  return [variant.model && `Modelo ${variant.model}`, variant.size && `Talla ${variant.size}`, variant.color].filter(Boolean).join(" · ") || "Variante principal";
 }
 
 export default function InventoryClient() {

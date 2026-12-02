@@ -8,13 +8,20 @@ import { apiPost } from "@/lib/apiClient";
 import { db } from "@/lib/firebase/client";
 import { buildWhatsAppMessage } from "@/lib/whatsappMessage";
 import { Button } from "@/components/ui/button";
+import { formatPEN } from "@/lib/money";
 
 type TrackResponse = {
   publicCode: string;
   status: string;
   customer?: { name?: string; phone?: string; email?: string };
-  itemsSnapshots: { nameSnapshot: string; qty: number; unitPriceSnapshot: number }[];
-  totals: { totalToPay: number } | null;
+  itemsSnapshots: {
+    nameSnapshot: string;
+    qty: number;
+    unitPriceSnapshot: number;
+    variantSnapshot?: { id?: string; model?: string; size?: string; color?: string };
+  }[];
+  totals: { subtotal?: number; discountAmount?: number; shippingCost?: number; totalToPay: number } | null;
+  couponCode?: string;
   payment: { method?: string; receiptImageUrl?: string };
   shipping?: any;
 };
@@ -207,6 +214,72 @@ function ConfirmPageInner() {
           ) : null}
         </div>
       </div>
+
+      {data ? (
+        <div className="rounded-2xl border border-[var(--ash-2)] bg-[var(--ink-2)] shadow-[var(--shadow-card)] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[var(--brand-50)] to-[var(--ink-2)] px-5 py-4 border-b border-[var(--ash-2)]">
+            <p className="text-xs font-bold uppercase tracking-widest text-[var(--brand-600)]">Ticket de pedido</p>
+            <Button type="button" variant="secondary" size="sm" onClick={() => window.print()} className="print:hidden">
+              Imprimir ticket
+            </Button>
+          </div>
+          <div className="p-5 flex flex-col gap-3 text-sm">
+            <div className="flex flex-col gap-1.5">
+              {data.itemsSnapshots?.map((it, idx) => {
+                const vText = [
+                  it.variantSnapshot?.model && `Modelo: ${it.variantSnapshot.model}`,
+                  it.variantSnapshot?.size && `Talla: ${it.variantSnapshot.size}`,
+                  it.variantSnapshot?.color && `Color: ${it.variantSnapshot.color}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div key={idx} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <span className="min-w-0 break-words text-[var(--paper-2)]">
+                      {it.nameSnapshot} x {it.qty}
+                      {vText ? <span className="block text-xs text-[var(--ash)]">{vText}</span> : null}
+                    </span>
+                    <span className="whitespace-nowrap text-right font-medium text-[var(--paper)] tabular-nums">
+                      {formatPEN(it.unitPriceSnapshot * it.qty)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            {data.totals ? (
+              <div className="border-t border-[var(--ash-2)] pt-3 flex flex-col gap-1">
+                {typeof data.totals.subtotal === "number" ? (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[var(--ash)]">Subtotal</span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums">{formatPEN(data.totals.subtotal)}</span>
+                  </div>
+                ) : null}
+                <div className="flex justify-between gap-3">
+                  <span className="text-[var(--ash)]">Descuento</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">
+                    {data.totals.discountAmount ? `-${formatPEN(data.totals.discountAmount)}` : formatPEN(0)}
+                  </span>
+                </div>
+                {typeof data.totals.shippingCost === "number" ? (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-[var(--ash)]">Envío</span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums">
+                      {data.totals.shippingCost ? formatPEN(data.totals.shippingCost) : "Gratis"}
+                    </span>
+                  </div>
+                ) : null}
+                <div className="flex justify-between gap-3 font-semibold text-[var(--paper)] pt-1 border-t border-[var(--ash-2)]">
+                  <span>Total</span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">{formatPEN(data.totals.totalToPay)}</span>
+                </div>
+                {data.couponCode ? (
+                  <div className="text-xs font-semibold text-emerald-700 mt-1">Cupón aplicado: {data.couponCode}</div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {/* Next Steps */}
       <div className="rounded-2xl border border-[var(--ash-2)] bg-[var(--ink-2)] shadow-[var(--shadow-card)] p-5 flex flex-col gap-3">

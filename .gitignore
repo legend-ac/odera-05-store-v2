@@ -5,6 +5,7 @@ dist
 out
 .env
 .env.*
+.env*
 !.env.example
 .vercel
 .DS_Store

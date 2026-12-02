@@ -14,7 +14,7 @@ import { productImageDelivery } from "@/lib/image";
 import SizeGuide from "@/components/SizeGuide";
 import { clampProductQuantity, initialProductVariant } from "@/lib/productSelection";
 
-type Variant = { id: string; size?: string; color?: string; sku?: string; stock: number };
+type Variant = { id: string; model?: string; size?: string; color?: string; sku?: string; stock: number };
 type Img = { url: string; alt?: string; isMain: boolean; order: number };
 
 /* ── Inline style tokens ── */
@@ -139,7 +139,7 @@ export default function ProductClient({
   const available = selectedVariant ? selectedVariant.stock : 0;
   const purchaseQty = clampProductQuantity(qty, available);
   const modalSubtotal = useMemo(() => unitPrice * addedQty, [unitPrice, addedQty]);
-  const variantLabel = variants[0]?.size ? "Talla" : variants[0]?.color ? "Color" : "Opción";
+  const variantLabel = variants[0]?.size ? "Talla" : variants[0]?.color ? "Color" : variants[0]?.model ? "Modelo" : "Opción";
 
   function showPreviousImage() { gallery.previous(); }
   function showNextImage() { gallery.next(); }
@@ -355,7 +355,7 @@ export default function ProductClient({
                         disabled={outOfStock}
                         onClick={() => { setVariantId(v.id); setQty((current) => clampProductQuantity(current, v.stock)); }}
                         aria-pressed={active}
-                        aria-label={`${variantLabel} ${[v.size, v.color].filter(Boolean).join(" · ") || v.id}${outOfStock ? ", agotado" : ""}`}
+                        aria-label={`${variantLabel} ${[v.model, v.size, v.color].filter(Boolean).join(" · ") || v.id}${outOfStock ? ", agotado" : ""}`}
                         className="product-variant relative font-bold transition-all duration-150 text-center"
                         style={{
                           minWidth: "3.5rem",
@@ -371,7 +371,7 @@ export default function ProductClient({
                           textDecoration: outOfStock ? "line-through" : "none",
                         }}
                       >
-                        {label}{v.size && v.color && <span className="block text-[10px] font-normal tracking-normal">{v.color}</span>}
+                        {label}{[v.model, v.size && v.color ? v.color : null].filter(Boolean).length > 0 && <span className="block text-[10px] font-normal tracking-normal">{[v.model, v.size && v.color ? v.color : null].filter(Boolean).join(" · ")}</span>}
                       </button>
                     );
                   })}

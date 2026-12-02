@@ -79,7 +79,7 @@ export async function GET(req: Request) {
           inventoryState: String(data.inventoryState ?? "OUT"),
           inventoryUpdatedAtMs: toMs(data.inventoryUpdatedAt ?? data.updatedAt),
           variants: Array.isArray(data.variants)
-            ? data.variants.map((variant: any) => ({ id: String(variant.id ?? ""), size: variant.size ? String(variant.size) : undefined, color: variant.color ? String(variant.color) : undefined, sku: variant.sku ? String(variant.sku) : undefined, stock: Math.max(0, Number(variant.stock ?? 0)) }))
+            ? data.variants.map((variant: any) => ({ id: String(variant.id ?? ""), ...(variant.model ? { model: String(variant.model) } : {}), size: variant.size ? String(variant.size) : undefined, color: variant.color ? String(variant.color) : undefined, sku: variant.sku ? String(variant.sku) : undefined, stock: Math.max(0, Number(variant.stock ?? 0)) }))
             : [],
         };
       }),

@@ -23,7 +23,7 @@ type Product = {
   onSale: boolean;
   salePrice: number | null;
   images: { url: string; alt?: string; isMain: boolean; order: number }[];
-  variants: { id: string; size?: string; color?: string; sku?: string; stock: number }[];
+  variants: { id: string; model?: string; size?: string; color?: string; sku?: string; stock: number }[];
   deletedAtMs?: number | null;
   updatedAtMs?: number | null;
 };
@@ -340,7 +340,7 @@ export default function ProductsClient({
       if (issueFilter === "on-sale" && !p.onSale) return false;
       if (issueFilter === "archived" && p.status !== "archived") return false;
       if (!token) return true;
-      return [p.slug, p.name, p.brand, p.category, p.productType, p.audience, String(p.price), ...p.variants.flatMap((variant) => [variant.id, variant.sku, variant.size, variant.color])].some((x) =>
+      return [p.slug, p.name, p.brand, p.category, p.productType, p.audience, String(p.price), ...p.variants.flatMap((variant) => [variant.id, variant.model, variant.sku, variant.size, variant.color])].some((x) =>
         (x ?? "").toLowerCase().includes(token)
       );
     });
@@ -1093,8 +1093,9 @@ export default function ProductsClient({
 
               <div className="grid gap-2">
                 {draft.variants.map((v, idx) => (
-                  <fieldset key={idx} className="admin-product-variant grid grid-cols-2 gap-3 p-3 lg:grid-cols-[1fr_1fr_1.3fr_110px_auto] lg:items-end">
+                  <fieldset key={idx} className="admin-product-variant grid grid-cols-2 gap-3 p-3 lg:grid-cols-[1fr_1fr_1fr_1.2fr_110px_auto] lg:items-end">
                     <legend className="px-1 text-xs font-semibold text-slate-600">Variante {idx + 1}</legend>
+                    <label className="grid gap-1">Modelo<Input maxLength={60} value={v.model ?? ""} onChange={(e) => setDraft((d) => ({ ...d, variants: d.variants.map((x, i) => i === idx ? { ...x, model: e.target.value || undefined } : x) }))} placeholder="Apex Pro, Classic…" uiSize="sm" /></label>
                     <label className="grid gap-1">Talla<Input maxLength={40} value={v.size ?? ""} onChange={(e) => setDraft((d) => ({ ...d, variants: d.variants.map((x, i) => i === idx ? { ...x, size: e.target.value || undefined } : x) }))} placeholder="40, M, Única…" uiSize="sm" /></label>
                     <label className="grid gap-1">Color<Input maxLength={40} value={v.color ?? ""} onChange={(e) => setDraft((d) => ({ ...d, variants: d.variants.map((x, i) => i === idx ? { ...x, color: e.target.value || undefined } : x) }))} placeholder="Negro, blanco…" uiSize="sm" /></label>
                     <label className="grid gap-1">Código SKU <span className="sr-only">de variante {idx + 1}</span><Input maxLength={80} value={v.sku ?? ""} onChange={(e) => setDraft((d) => ({ ...d, variants: d.variants.map((x, i) => i === idx ? { ...x, sku: e.target.value || undefined } : x) }))} placeholder="Opcional" uiSize="sm" /></label>

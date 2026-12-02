@@ -6,6 +6,7 @@ import { useCart } from "@/components/cart/CartProvider";
 import { formatPEN } from "@/lib/money";
 import ProductImage from "@/components/ProductImage";
 import { DEFAULT_FREE_SHIPPING_FROM, shippingCostFor } from "@/lib/shipping";
+import { calculateLineSubtotal, calculateSubtotal, effectiveUnitPrice } from "@/lib/pricing";
 
 /* ── Style tokens ── */
 const S = {
@@ -27,7 +28,7 @@ type ProductData = {
   salePrice?: number;
   onSale: boolean;
   images?: { url: string; isMain: boolean; order?: number }[];
-  variants: { id: string; size?: string; color?: string; stock: number }[];
+  variants: { id: string; model?: string; size?: string; color?: string; stock: number }[];
 };
 
 function getProductImages(p: ProductData): string[] {
@@ -78,14 +79,14 @@ export default function CartPage() {
     return items.map((it) => {
       const p = products[it.productId];
       const v = p?.variants?.find((x) => x.id === it.variantId);
-      const unit = p ? (p.onSale && typeof p.salePrice === "number" ? p.salePrice : p.price) : 0;
-      const subtotal = unit * it.qty;
+      const unit = p ? effectiveUnitPrice(p) : 0;
+      const subtotal = calculateLineSubtotal(unit, it.qty);
       const imageUrls = p ? getProductImages(p) : [];
       return { it, p, v, unit, subtotal, imageUrls };
     });
   }, [items, products]);
 
-  const total = useMemo(() => lines.reduce((acc, x) => acc + x.subtotal, 0), [lines]);
+  const total = useMemo(() => calculateSubtotal(lines.map((x) => ({ unitPrice: x.unit, qty: x.it.qty }))), [lines]);
   const totalItems = useMemo(() => items.reduce((acc, x) => acc + x.qty, 0), [items]);
   const shippingCost = shippingCostFor(total, freeShippingFrom);
   const invalidItems = lines.some(({it, p, v}) => !p || p.status !== "active" || !v || v.stock < it.qty);
@@ -234,7 +235,7 @@ export default function CartPage() {
                       </p>
                       {v && (
                         <p style={{ fontSize: "11px", color: S.ash, marginTop: "2px" }}>
-                          {[v.size && `Talla: ${v.size}`, v.color && `Color: ${v.color}`].filter(Boolean).join(" · ") || v.id}
+                          {[v.model && `Modelo: ${v.model}`, v.size && `Talla: ${v.size}`, v.color && `Color: ${v.color}`].filter(Boolean).join(" · ") || v.id}
                         </p>
                       )}
                       {!loading && (!p || p.status !== "active" || !v || v.stock < it.qty) ? <p className="mt-2 text-xs" style={{color: "var(--error)"}}>{v && v.stock > 0 && p?.status === "active" ? `Solo quedan ${v.stock}. Reduce la cantidad para continuar.` : "Esta opción ya no está disponible. Retírala del carrito."}</p> : null}
@@ -334,7 +335,7 @@ export default function CartPage() {
               </div>
 
               <p style={{ fontSize: "12px", color: S.ash }}>
-                Envío gratis desde {formatPEN(freeShippingFrom)} en productos antes del descuento. Confirmamos stock y total antes de que pagues.
+                Envío gratis desde {formatPEN(freeShippingFrom)} en productos antes del descuento. Los cupones promocionales (ej. ODERA10) se aplican al continuar al checkout. Confirmamos stock y total antes de que pagues.
               </p>
 
               {loading || loadError || invalidItems ? <p role="status" className="text-sm" style={{color: S.ash}}>{loading ? "Actualizando disponibilidad…" : "Revisa los productos indicados para continuar."}</p> : <Link

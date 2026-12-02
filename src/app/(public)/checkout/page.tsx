@@ -11,7 +11,8 @@ import type { CreateOrderResponse } from "@/schemas/createOrder";
 import { db } from "@/lib/firebase/client";
 import { formatPEN } from "@/lib/money";
 import { checkoutErrorMessage } from "@/lib/checkoutErrors";
-import { shippingCostFor, shippingThreshold } from "@/lib/shipping";
+import { shippingThreshold } from "@/lib/shipping";
+import { calculateLineSubtotal, calculateOrderTotals, effectiveUnitPrice } from "@/lib/pricing";
 import styles from "../purchase.module.css";
 
 type ShippingMethod = "LIMA_DELIVERY" | "AGENCIA_PROVINCIA";
@@ -98,9 +99,9 @@ export default function CheckoutPage() {
         for (const it of items) {
           const data = products.find((product: { id: string }) => product.id === it.productId);
           if (!data) throw new Error("PRODUCT_NOT_FOUND");
-          const unit = data.onSale && typeof data.salePrice === "number" ? Number(data.salePrice) : Number(data.price ?? 0);
-          const line = unit * it.qty;
-          nextSubtotal += line;
+          const unit = effectiveUnitPrice(data);
+          const line = calculateLineSubtotal(unit, it.qty);
+          nextSubtotal = Math.round((nextSubtotal + line) * 100) / 100;
           preview.push({
             productId: it.productId,
             variantId: it.variantId,
@@ -153,15 +154,17 @@ export default function CheckoutPage() {
   const couponVisible = promo.enabled && promo.discountPercent > 0 && promo.couponCode.length >= 4;
   const couponValid = couponVisible && normalizedCoupon === promo.couponCode;
 
-  const discountAmount = useMemo(() => {
-    if (!couponValid) return 0;
-    const pct = Math.max(0, Math.min(100, promo.discountPercent));
-    return Math.round(subtotal * (pct / 100) * 100) / 100;
-  }, [couponValid, promo.discountPercent, subtotal]);
-
   const freeShippingFrom = shippingThreshold(promo.freeShippingFrom);
-  const shippingCost = useMemo(() => shippingCostFor(subtotal, freeShippingFrom), [subtotal, freeShippingFrom]);
-  const totalToPay = useMemo(() => Math.max(0, subtotal - discountAmount) + shippingCost, [subtotal, discountAmount, shippingCost]);
+  const { discountAmount, shippingCost, totalToPay } = useMemo(
+    () =>
+      calculateOrderTotals({
+        subtotal,
+        couponValid,
+        discountPercent: promo.discountPercent,
+        freeShippingFrom,
+      }),
+    [couponValid, freeShippingFrom, promo.discountPercent, subtotal]
+  );
 
   function setFieldErrorAware<K extends keyof FieldErrors>(key: K, value: string) {
     setFieldErrors((prev) => {

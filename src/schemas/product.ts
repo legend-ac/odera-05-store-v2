@@ -9,6 +9,7 @@ export const productImageSchema = z.object({
 
 export const productVariantSchema = z.object({
   id: z.string().min(1).max(80),
+  model: z.string().max(60).optional(),
   size: z.string().max(40).optional(),
   color: z.string().max(40).optional(),
   sku: z.string().max(80).optional(),
